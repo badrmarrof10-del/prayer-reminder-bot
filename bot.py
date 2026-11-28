@@ -28,8 +28,14 @@ TZ = ZoneInfo("Africa/Cairo")
 
 
 ADHAN_BASE = "https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/"
-ADHAN_FILE = {"Fajr": "Fajr%201%20-%20Mishary%20.mp3"}
-ADHAN_DEFAULT = "Adhan%203%20-%20Mishary%20Al%20Afasy.mp3"
+MUEZZINS = {  # key: (Arabic name, normal adhan file, fajr adhan file or None)
+    "mishary": ("مشاري العفاسي", "Adhan%203%20-%20Mishary%20Al%20Afasy.mp3", "Fajr%201%20-%20Mishary%20.mp3"),
+    "makkah": ("الحرم المكي (الشيخ علي ملا)", "Adhan%201%20-%20Makkah%20-%20Sheikh%20Ali%20Mulla%20-%20High%20Q.mp3", "Fajr%203%20-%20Makkah%20QC.mp3"),
+    "madina": ("الحرم المدني", "Adhan%2010%20-%20Madina%20.mp3", None),
+    "shahat": ("حسين شحات", "Adhan%2013%20-%20Hussain%20shahat.mp3", None),
+    "khoja": ("أحمد خوجة", "Adhan%2014%20-%20Ahmad%20Khoja.mp3", None),
+}
+DEFAULT_MUEZZIN = "mishary"
 QURAN_API = os.environ.get("QURAN_API", "https://api.alquran.cloud")
 QURAN_AUDIO = "https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/{n}.mp3"
 MAX_URL_FILE = 20 * 1024 * 1024
@@ -100,19 +106,30 @@ def load_adhkar():
         return json.load(f)
 
 
+AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+COUNT_WORDS = {2: "مرتان", 3: "ثلاث مرات", 4: "أربع مرات", 7: "سبع مرات", 10: "عشر مرات", 100: "مائة مرة"}
+
+
 def adhkar_messages(kind):
-    """kind: 'm' morning or 'e' evening. Returns list of message texts (<=3800 chars)."""
-    title = "🌅 أذكار الصباح" if kind == "m" else "🌙 أذكار المساء"
+    """kind: 'm' morning or 'e' evening. Returns HTML messages (<=3500 chars each)."""
+    import html
+    head = "🌅 <b>أذكار الصباح</b>" if kind == "m" else "🌙 <b>أذكار المساء</b>"
+    sep = "━━━━━━━━━━━━"
     want = (0, 1) if kind == "m" else (0, 2)
     items = [i for i in load_adhkar() if i["t"] in want]
-    msgs, cur = [], title + "\n"
+    blocks = []
     for n, i in enumerate(items, 1):
-        rep = f"\n(تُقال {i['n']} مرات)" if i["n"] > 1 else ""
-        block = f"\n{n}. {i['c']}{rep}\n"
-        if len(cur) + len(block) > 3800:
-            msgs.append(cur); cur = ""
-        cur += block
-    cur += "\n" + ATTRIB
+        txt = html.escape(i["c"].strip())
+        c = i["n"]
+        rep = "🔁 <i>التكرار: " + (COUNT_WORDS.get(c, f"{c} مرة".translate(AR_DIGITS)) if c > 1 else "مرة واحدة") + "</i>"
+        blocks.append(f"<b>({str(n).translate(AR_DIGITS)})</b>\n{txt}\n\n{rep}")
+    msgs, cur = [], head + f"\n{sep}\n\n"
+    for blk in blocks:
+        piece = blk + f"\n\n{sep}\n\n"
+        if len(cur) + len(piece) > 3500:
+            msgs.append(cur.rstrip()); cur = ""
+        cur += piece
+    cur += "<i>" + html.escape(ATTRIB) + "</i>\n🤲 تقبل الله منا ومنكم"
     msgs.append(cur)
     return msgs
 
@@ -217,6 +234,14 @@ def day_text(s, city, now):
 
 
 SUPPORT_URL = "https://t.me/fshgsshsshs"
+OWNER_ID = int(os.environ.get("OWNER_ID", "6484574044"))
+MAX_OWNER_MSGS = 5  # per user per day
+
+
+def who(frm):
+    name = " ".join(x for x in (frm.get("first_name"), frm.get("last_name")) if x) or "بدون اسم"
+    return f"{name}" + (f" (@{frm['username']})" if frm.get("username") else "") + f" [id {frm['id']}]"
+
 HELP = ("أهلاً بيك! 🌙 أنا بفكرك بمواعيد الصلاة في وقتها، وبعتلك الأذان والأذكار، وفيه القرآن كامل.\n\n"
         "/start القائمة الرئيسية\n/city غيّر المدينة\n/times مواعيد النهارده\n/adhkar أذكار الصباح والمساء\n"
         "/quran القرآن الكريم (قراءة وسماع)\n/settings الأذان والأذكار تشغيل وإيقاف\n/stop وقّف التذكيرات")
@@ -226,13 +251,13 @@ def menu_kb():
     return {"inline_keyboard": [
         [{"text": "🕌 مواعيد النهارده", "callback_data": "m:times"}, {"text": "📍 المدينة", "callback_data": "m:city"}],
         [{"text": "📿 الأذكار", "callback_data": "m:adhkar"}, {"text": "📖 القرآن", "callback_data": "m:quran"}],
-        [{"text": "⚙ الإعدادات", "callback_data": "m:settings"}],
+        [{"text": "⚙ الإعدادات", "callback_data": "m:settings"}, {"text": "✉ رسالة لصاحب البوت", "callback_data": "m:owner"}],
         [{"text": "🤝 دعم صاحب البوت (تواصل)", "url": SUPPORT_URL}],
     ]}
 
 
 def new_user():
-    return {"city": DEFAULT_CITY, "active": True, "sent": {}, "adhan": True, "adhkar": True}
+    return {"city": DEFAULT_CITY, "active": True, "sent": {}, "adhan": True, "adhkar": True, "muezzin": DEFAULT_MUEZZIN}
 
 
 def settings_kb(u):
@@ -241,7 +266,22 @@ def settings_kb(u):
         [{"text": f"{on(u.get('active'))} التذكير بالصلاة", "callback_data": "set:active"}],
         [{"text": f"{on(u.get('adhan', True))} صوت الأذان", "callback_data": "set:adhan"}],
         [{"text": f"{on(u.get('adhkar', True))} أذكار الصباح والمساء تلقائي", "callback_data": "set:adhkar"}],
+        [{"text": "🔔 المؤذن: " + MUEZZINS.get(u.get("muezzin", DEFAULT_MUEZZIN), MUEZZINS[DEFAULT_MUEZZIN])[0], "callback_data": "m:muezzin"}],
     ]}
+
+
+def muezzin_kb(cur):
+    return {"inline_keyboard": [[{"text": ("✅ " if k == cur else "") + v[0], "callback_data": "mu:" + k}] for k, v in MUEZZINS.items()]}
+
+
+def adhan_url(u, prayer):
+    key = u.get("muezzin", DEFAULT_MUEZZIN)
+    if key not in MUEZZINS:
+        key = DEFAULT_MUEZZIN
+    name, normal, fajr = MUEZZINS[key]
+    f = fajr if (prayer == "Fajr" and fajr) else normal
+    cache = f"adhan_{key}_{'fajr' if (prayer == 'Fajr' and fajr) else 'std'}"
+    return ADHAN_BASE + f, cache, name
 
 
 def adhkar_kb():
@@ -250,7 +290,7 @@ def adhkar_kb():
 
 def send_adhkar(chat, kind, s):
     for t in adhkar_messages(kind):
-        tg("sendMessage", chat_id=chat, text=t)
+        tg("sendMessage", chat_id=chat, text=t, parse_mode="HTML")
 
 
 def quran_menu(chat, s, page=0, edit=None):
@@ -318,6 +358,19 @@ def handle(s, upd, now):
             tg("sendMessage", chat_id=chat, text="اختار:", reply_markup=adhkar_kb())
         elif data == "m:quran":
             quran_menu(chat, s)
+        elif data == "m:owner":
+            u = s["users"].setdefault(uid, new_user())
+            u["await_msg"] = True
+            tg("sendMessage", chat_id=chat, text="✉ اكتب رسالتك دلوقتي وهوصلها لصاحب البوت. (لو غيرت رأيك ابعت /cancel)")
+        elif data == "m:muezzin":
+            u = s["users"].setdefault(uid, new_user())
+            tg("sendMessage", chat_id=chat, text="🔔 اختار المؤذن (هتسمع عينة قصيرة):", reply_markup=muezzin_kb(u.get("muezzin", DEFAULT_MUEZZIN)))
+        elif data.startswith("mu:") and data[3:] in MUEZZINS:
+            u = s["users"].setdefault(uid, new_user())
+            u["muezzin"] = data[3:]
+            tg("editMessageReplyMarkup", chat_id=chat, message_id=mid, reply_markup=muezzin_kb(u["muezzin"]))
+            url, ck, name = adhan_url(u, "Dhuhr")
+            send_audio(s, chat, ck, url, caption=f"تمام ✅ المؤذن: {name}", title="أذان " + name, performer=name)
         elif data == "m:settings":
             u = s["users"].setdefault(uid, new_user())
             tg("sendMessage", chat_id=chat, text="⚙ الإعدادات:", reply_markup=settings_kb(u))
@@ -346,9 +399,27 @@ def handle(s, upd, now):
         return
     chat = m["chat"]["id"]; uid = str(m["from"]["id"]); cmd = m["text"].strip().split()[0].split("@")[0].lower()
     u = s["users"].get(uid)
-    if cmd == "/start":
+    if u and u.get("await_msg") and not m["text"].startswith("/"):
+        u["await_msg"] = False
+        today = f"{now:%Y-%m-%d}"
+        cnt = u.get("owner_msgs", {})
+        n = cnt.get(today, 0) if isinstance(cnt, dict) else 0
+        if n >= MAX_OWNER_MSGS:
+            tg("sendMessage", chat_id=chat, text="وصلت للحد اليومي للرسائل، جرب بكرة 🤍")
+        else:
+            u["owner_msgs"] = {today: n + 1}
+            tg("sendMessage", chat_id=OWNER_ID, text="📩 رسالة من " + who(m["from"]) + ":\n\n" + m["text"][:3000])
+            tg("sendMessage", chat_id=chat, text="وصلت رسالتك لصاحب البوت ✅")
+        return
+    if cmd == "/cancel":
+        if u:
+            u["await_msg"] = False
+        tg("sendMessage", chat_id=chat, text="تمام، اتلغت.")
+    elif cmd == "/start":
         if not u:
             u = s["users"][uid] = new_user()
+            if int(uid) != OWNER_ID:
+                tg("sendMessage", chat_id=OWNER_ID, text="🔔 مشترك جديد في بوت الصلاة: " + who(m["from"]) + f"\nإجمالي المشتركين: {len(s['users'])}")
         u["active"] = True
         tg("sendMessage", chat_id=chat, text=HELP + f"\n\nالمدينة دلوقتي: {CITIES[u['city']][0]} (تقدر تغيرها بـ /city)\n\n" + day_text(s, u["city"], now), reply_markup=menu_kb())
     elif cmd == "/city":
@@ -362,7 +433,7 @@ def handle(s, upd, now):
     elif cmd == "/settings":
         u = s["users"].setdefault(uid, new_user())
         tg("sendMessage", chat_id=chat, text="⚙ الإعدادات:", reply_markup=settings_kb(u))
-    elif cmd == "/stop":
+    elif cmd == "/stop" :
         if u:
             u["active"] = False
         tg("sendMessage", chat_id=chat, text="وقفت التذكيرات. ابعت /start لما تحب ترجع. 🤍")
@@ -391,9 +462,8 @@ def remind(s, now):
                 if r and r.get("ok"):
                     u["sent"][k] = 1
                     if u.get("adhan", True):
-                        f = ADHAN_FILE.get(p, ADHAN_DEFAULT)
-                        send_audio(s, int(uid), "adhan_" + ("fajr" if p == "Fajr" else "std"), ADHAN_BASE + f,
-                                   caption="الأذان", title="أذان " + ar, performer="مشاري العفاسي (QuranCube)")
+                        url, ck, mname = adhan_url(u, p)
+                        send_audio(s, int(uid), ck, url, caption=f"الأذان ({mname})", title="أذان " + ar, performer=mname)
         if u.get("adhkar", True):
             for kind, base, tag in (("m", "Fajr", "adhkar_m"), ("e", "Asr", "adhkar_e")):
                 k = f"{today}|{tag}"
