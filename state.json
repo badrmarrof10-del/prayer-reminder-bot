@@ -588,13 +588,16 @@
   }
  },
  "files": {
+  "adhan_madina_std": "CQACAgQAAxkDAAMrawsss5F2to0g7LKpQc3zxbAc-_4AArkgAAKuGFhQOOGepkervZ49BA",
+  "adhan_makkah_std": "CQACAgQAAxkDAAMpawssnW7IEb8oDIfGRFfSFjchh_sAArggAAKuGFhQ6Ghv7tk0hls9BA",
   "q1": "CQACAgQAAxkDAAMjawsq6VvOVZrqdsW3OyXbh_D6dUEAAk0MAAI2q_xSFYS9Qeo-1og9BA"
  },
- "offset": 833724642,
+ "offset": 833724648,
  "users": {
   "6484574044": {
    "active": true,
    "city": "tanta",
+   "muezzin": "madina",
    "sent": {}
   }
  }
