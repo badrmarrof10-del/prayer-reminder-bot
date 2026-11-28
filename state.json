@@ -593,12 +593,16 @@
   "adhan_shahat_std": "CQACAgQAAxkDAAMsawstCsVokT8NtNa1dbxL0wuhK-wAAnYMAAKfuV1QqWBVvQ_Psm49BA",
   "q1": "CQACAgQAAxkDAAMjawsq6VvOVZrqdsW3OyXbh_D6dUEAAk0MAAI2q_xSFYS9Qeo-1og9BA"
  },
- "offset": 833724652,
+ "offset": 833724655,
  "users": {
   "6484574044": {
    "active": true,
+   "await_msg": false,
    "city": "tanta",
    "muezzin": "shahat",
+   "owner_msgs": {
+    "2026-11-28": 1
+   },
    "sent": {}
   }
  }
