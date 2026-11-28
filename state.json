@@ -1,5 +1,26 @@
 {
- "cache": {},
- "offset": 0,
- "users": {}
+ "cache": {
+  "cairo|2026-11-28": {
+   "Asr": "14:36",
+   "Dhuhr": "11:43",
+   "Fajr": "04:59",
+   "Isha": "18:17",
+   "Maghrib": "16:55"
+  },
+  "tanta|2026-11-28": {
+   "Asr": "14:36",
+   "Dhuhr": "11:44",
+   "Fajr": "05:01",
+   "Isha": "18:17",
+   "Maghrib": "16:54"
+  }
+ },
+ "offset": 833724625,
+ "users": {
+  "6484574044": {
+   "active": true,
+   "city": "tanta",
+   "sent": {}
+  }
+ }
 }
