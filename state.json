@@ -583,7 +583,7 @@
  "files": {
   "adhan_madina_std": "CQACAgQAAxkDAAMrawsss5F2to0g7LKpQc3zxbAc-_4AArkgAAKuGFhQOOGepkervZ49BA",
   "adhan_makkah_std": "CQACAgQAAxkDAAMpawssnW7IEb8oDIfGRFfSFjchh_sAArggAAKuGFhQ6Ghv7tk0hls9BA",
-  "adhan_shahat_std": "CQACAgQAAxkDAAOraxYi1d0f-x_2DhA6hZvuU1sH3HYAAnYMAAKfuV1QqWBVvQ_Psm49BA",
+  "adhan_shahat_std": "CQACAgQAAxkDAAO7axfSZTTZUNldNHwZn1LOh8Hq1ScAAnYMAAKfuV1QqWBVvQ_Psm49BA",
   "q1": "CQACAgQAAxkDAAMjawsq6VvOVZrqdsW3OyXbh_D6dUEAAk0MAAI2q_xSFYS9Qeo-1og9BA"
  },
  "offset": 833724656,
@@ -597,6 +597,7 @@
     "2026-11-28": 1
    },
    "sent": {
+    "2026-12-08|Dhuhr": 1,
     "2026-12-08|adhkar_m": 1
    }
   }
